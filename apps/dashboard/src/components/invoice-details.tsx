@@ -184,13 +184,17 @@ export function InvoiceDetails() {
           <div className="flex justify-between items-center">
             <span className="text-sm text-[#606060]">Due date</span>
             <span className="text-sm">
-              <span>{dueDate && format(new TZDate(dueDate, "UTC"), "MMM dd")}</span>
+              <span>
+                {dueDate && format(new TZDate(dueDate, "UTC"), "MMM dd")}
+              </span>
             </span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-[#606060]">Issue date</span>
             <span className="text-sm">
-              <span>{issueDate && format(new TZDate(issueDate, "UTC"), "MMM dd")}</span>
+              <span>
+                {issueDate && format(new TZDate(issueDate, "UTC"), "MMM dd")}
+              </span>
             </span>
           </div>
 
@@ -327,7 +331,10 @@ export function InvoiceDetails() {
                           >
                             <div className="flex items-center gap-2">
                               <span className="w-[100px]">
-                                {format(new TZDate(invoice.date, "UTC"), "MMM d, yyyy")}
+                                {format(
+                                  new TZDate(invoice.date, "UTC"),
+                                  "MMM d, yyyy",
+                                )}
                               </span>
                               <span className="text-muted-foreground">
                                 {format(new TZDate(invoice.date, "UTC"), "EEE")}
