@@ -25,7 +25,6 @@ import {
 } from "@midday/ui/dropdown-menu";
 import { Icons } from "@midday/ui/icons";
 import { SheetFooter } from "@midday/ui/sheet";
-import { Skeleton } from "@midday/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -41,6 +40,7 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { useOnClickOutside } from "usehooks-ts";
+import { CustomerDetailsSkeleton } from "./customer-details.loading";
 import { FormatAmount } from "./format-amount";
 import { InvoiceStatus } from "./invoice-status";
 
@@ -110,13 +110,7 @@ export function CustomerDetails() {
   };
 
   if (isLoadingCustomer) {
-    return (
-      <div className="h-full px-6 pt-6 pb-6">
-        <Skeleton className="h-6 w-48 mb-6" />
-        <Skeleton className="h-4 w-32 mb-4" />
-        <Skeleton className="h-4 w-32 mb-4" />
-      </div>
-    );
+    return <CustomerDetailsSkeleton />;
   }
 
   if (!customer) {
