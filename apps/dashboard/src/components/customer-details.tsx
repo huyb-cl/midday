@@ -7,10 +7,6 @@ import { useInvoiceParams } from "@/hooks/use-invoice-params";
 import { useUserQuery } from "@/hooks/use-user";
 import { downloadFile } from "@/lib/download";
 import { useTRPC } from "@/trpc/client";
-import {
-  generateStatementPdf,
-  generateStatementPdfBlob,
-} from "@/utils/statement-to-pdf";
 import { TZDate } from "@date-fns/tz";
 import {
   Accordion,
@@ -45,7 +41,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { useTheme } from "next-themes";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { useOnClickOutside } from "usehooks-ts";
@@ -59,7 +55,6 @@ export function CustomerDetails() {
   const { data: user } = useUserQuery();
   const { customerId, setParams } = useCustomerParams();
   const { setParams: setInvoiceParams } = useInvoiceParams();
-  const { resolvedTheme } = useTheme();
   const { toast } = useToast();
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const dropdownContainerRef = useRef<HTMLDivElement>(null!);
@@ -154,56 +149,6 @@ export function CustomerDetails() {
 
   const handleEdit = () => {
     setParams({ customerId: customerId!, details: null });
-  };
-
-  const filename = customer
-    ? `${customer.name.toLowerCase().replace(/\s+/g, "-")}-statement.pdf`
-    : "statement.pdf";
-
-  const handleDownloadStatement = async () => {
-    try {
-      await generateStatementPdf({
-        filename,
-        theme: resolvedTheme,
-      });
-    } catch {}
-  };
-
-  const handleShareStatement = async () => {
-    try {
-      // Check if Web Share API is available
-      if (!navigator.share) {
-        // Fallback to download if Web Share API is not supported
-        await handleDownloadStatement();
-        return;
-      }
-
-      // Generate PDF blob silently
-      const blob = await generateStatementPdfBlob({
-        filename,
-        theme: resolvedTheme,
-      });
-
-      // Create File object from blob
-      const file = new File([blob], filename, {
-        type: "application/pdf",
-      });
-
-      // Share using Web Share API
-      await navigator.share({
-        title: `${customer?.name} Statement`,
-        files: [file],
-      });
-    } catch (error) {
-      // User cancelled or error occurred
-      if (error instanceof Error && error.name !== "AbortError") {
-        toast({
-          duration: 2500,
-          title: "Failed to share statement",
-          description: "Please try downloading the statement instead.",
-        });
-      }
-    }
   };
 
   return (
@@ -446,51 +391,37 @@ export function CustomerDetails() {
             </div>
 
             {/* Portal URL - Only shown when enabled */}
-            {customer.portalEnabled && customer.portalId && (
-              <div className="mb-6 relative">
-                <CopyInput
-                  value={`${window.location.origin}/p/${customer.portalId}`}
-                  className="font-mono text-xs pr-14"
-                />
-                <div className="absolute right-10 top-2.5 border-r border-border pr-2 text-base">
-                  <OpenURL
-                    href={`${window.location.origin}/p/${customer.portalId}`}
-                  >
-                    <Icons.OpenInNew />
-                  </OpenURL>
-                </div>
-              </div>
-            )}
+            <AnimatePresence>
+              {customer.portalEnabled && customer.portalId && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="overflow-hidden"
+                >
+                  <div className="mb-6 relative">
+                    <CopyInput
+                      value={`${window.location.origin}/p/${customer.portalId}`}
+                      className="font-mono text-xs pr-14"
+                    />
+                    <div className="absolute right-10 top-2.5 border-r border-border pr-2 text-base">
+                      <OpenURL
+                        href={`${window.location.origin}/p/${customer.portalId}`}
+                      >
+                        <Icons.OpenInNew />
+                      </OpenURL>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Statement Section */}
             <div className="pt-4">
               {/* Statement Header */}
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-[16px] font-medium">Statement</h3>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="p-0 h-6 w-6">
-                      <Icons.MoreVertical
-                        size={15}
-                        className="text-muted-foreground"
-                      />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="z-[100]">
-                    <DropdownMenuItem
-                      onClick={handleShareStatement}
-                      className="text-xs"
-                    >
-                      Share
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={handleDownloadStatement}
-                      className="text-xs"
-                    >
-                      Download
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
               </div>
 
               {/* Statement Content */}
