@@ -993,6 +993,8 @@ export const customers = pgTable(
     countryCode: text("country_code"),
     token: text().default("").notNull(),
     contact: text(),
+    portalEnabled: boolean("portal_enabled").default(false),
+    portalId: text("portal_id"),
     fts: tsvector("fts")
       .notNull()
       .generatedAlwaysAs(
