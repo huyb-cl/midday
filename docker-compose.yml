@@ -1,0 +1,380 @@
+services:
+  # Database (PostgreSQL)
+  # db:
+  #   image: supabase/postgres:15.1.1.78
+  #   command:
+  #     - postgres
+  #     - -c
+  #     - config_file=/etc/postgresql/postgresql.conf
+  #     - -c
+  #     - log_min_messages=fatal
+  #   environment:
+  #     POSTGRES_DB: postgres
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - db_data:/var/lib/postgresql/data
+  #     - ./volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql
+  #   networks:
+  #     - midday-network
+  #   healthcheck:
+  #     test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 10
+
+  # Redis
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - midday-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Supabase Studio
+  # studio:
+  #   image: supabase/studio:2025.12.23-sha-f3af2c3
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test:
+  #       [
+  #         "CMD",
+  #         "node",
+  #         "-e",
+  #         "require('http').get('http://localhost:3000/api/profile', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})",
+  #       ]
+  #     timeout: 5s
+  #     interval: 5s
+  #     retries: 3
+  #   environment:
+  #     STUDIO_PG_META_URL: http://meta:8080
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+  #     SUPABASE_URL: http://kong:8000
+  #     SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}
+  #     SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+  #     SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
+  #     LOG_LEVEL: debug
+  #   ports:
+  #     - "54323:3000"
+  #   networks:
+  #     - midday-network
+
+  # # Supabase Kong (API Gateway)
+  # kong:
+  #   image: kong:latest
+  #   restart: unless-stopped
+  #   entrypoint: bash -c 'eval "echo \"$(cat /etc/kong/kong.yml.template)\"" > /etc/kong/kong.yml && /docker-entrypoint.sh kong docker-start'
+  #   ports:
+  #     - "8000:8000"
+  #     - "8443:8443"
+  #   environment:
+  #     KONG_DATABASE: "off"
+  #     KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
+  #     # https://github.com/supabase/cli/issues/14
+  #     KONG_DNS_ORDER: LAST,A,CNAME
+  #     KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth
+  #     SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+  #     SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
+  #     DASHBOARD_USERNAME: ${DASHBOARD_USERNAME:-dashboard}
+  #     DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-secret}
+  #   volumes:
+  #     - ./volumes/api/kong.yml:/etc/kong/kong.yml.template:ro
+  #   networks:
+  #     - midday-network
+
+  # # Supabase Auth (GoTrue)
+  # auth:
+  #   image: supabase/gotrue:v2.185.0-rc.8
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test:
+  #       [
+  #         "CMD",
+  #         "wget",
+  #         "--no-verbose",
+  #         "--tries=1",
+  #         "--spider",
+  #         "http://localhost:9999/health",
+  #       ]
+  #     timeout: 5s
+  #     interval: 5s
+  #     retries: 3
+  #   environment:
+  #     GOTRUE_API_HOST: 0.0.0.0
+  #     GOTRUE_API_PORT: 9999
+  #     API_EXTERNAL_URL: ${API_EXTERNAL_URL:-http://localhost:8000}
+  #     GOTRUE_DB_DRIVER: postgres
+  #     GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
+  #     GOTRUE_SITE_URL: ${SITE_URL:-http://localhost:3000}
+  #     GOTRUE_URI_ALLOW_LIST: ${URI_ALLOW_LIST:-*}
+  #     GOTRUE_JWT_ADMIN_ROLES: service_role
+  #     GOTRUE_JWT_AUD: authenticated
+  #     GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+  #     GOTRUE_JWT_EXP: 3600
+  #     GOTRUE_JWT_SECRET: ${JWT_SECRET}
+  #     GOTRUE_EXTERNAL_EMAIL_ENABLED: ${ENABLE_EMAIL_SIGNUP:-true}
+  #     GOTRUE_EXTERNAL_EMAIL_SENDER_NAME: ${SMTP_SENDER_NAME:-Midday}
+  #     GOTRUE_MAILER_AUTOCONFIRM: ${MAILER_AUTOCONFIRM:-true}
+  #     # GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
+  #     # GOTRUE_SMTP_HOST: ${SMTP_HOST}
+  #     # GOTRUE_SMTP_PORT: ${SMTP_PORT}
+  #     # GOTRUE_SMTP_USER: ${SMTP_USER}
+  #     # GOTRUE_SMTP_PASS: ${SMTP_PASS}
+  #     # GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME}
+  #   networks:
+  #     - midday-network
+
+  # # Supabase Rest (PostgREST)
+  # rest:
+  #   image: postgrest/postgrest:latest
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test:
+  #       [
+  #         "CMD",
+  #         "wget",
+  #         "--no-verbose",
+  #         "--tries=1",
+  #         "--spider",
+  #         "http://localhost:3000/live",
+  #       ]
+  #     timeout: 5s
+  #     interval: 5s
+  #     retries: 3
+  #   environment:
+  #     PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
+  #     PGRST_DB_SCHEMAS: ${PGRST_DB_SCHEMAS:-public,storage,graphql_public}
+  #     PGRST_DB_ANON_ROLE: anon
+  #     PGRST_JWT_SECRET: ${JWT_SECRET}
+  #     PGRST_DB_USE_LEGACY_GUC_TUPLE_LIMIT: "true"
+  #   networks:
+  #     - midday-network
+
+  # # Supabase Realtime
+  # realtime:
+  #   image: supabase/realtime:v2.69.0
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test:
+  #       [
+  #         "CMD",
+  #         "curl",
+  #         "-f",
+  #         "http://localhost:4000/health"
+  #       ]
+  #     timeout: 5s
+  #     interval: 5s
+  #     retries: 3
+  #   environment:
+  #     PORT: 4000
+  #     DB_HOST: db
+  #     DB_PORT: 5432
+  #     DB_USER: supabase_admin
+  #     DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+  #     DB_NAME: postgres
+  #     DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
+  #     DB_ENC_KEY: supabaserealtime
+  #     API_JWT_SECRET: ${JWT_SECRET}
+  #     FLY_ALLOC_ID: fly
+  #     FLY_APP_NAME: realtime
+  #     SECRET_KEY_BASE: ${JWT_SECRET}
+  #     ERL_AFLAGS: -proto_dist inet_tcp
+  #     ENABLE_RHEO_PIPELINE: "false"
+  #     RLS_ENABLED: "true"
+  #   networks:
+  #     - midday-network
+
+  # # Supabase Storage
+  # storage:
+  #   image: supabase/storage-api:v1.33.2
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test:
+  #       [
+  #         "CMD",
+  #         "wget",
+  #         "--no-verbose",
+  #         "--tries=1",
+  #         "--spider",
+  #         "http://localhost:5000/status",
+  #       ]
+  #     timeout: 5s
+  #     interval: 5s
+  #     retries: 3
+  #   environment:
+  #     ANON_KEY: ${SUPABASE_ANON_KEY}
+  #     SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
+  #     POSTGREST_URL: http://rest:3000
+  #     PGRST_JWT_SECRET: ${JWT_SECRET}
+  #     DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
+  #     FILE_SIZE_LIMIT: 52428800
+  #     STORAGE_BACKEND: file
+  #     FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+  #     TENANT_ID: stub
+  #     # REGION: stub
+  #     # GLOBAL_S3_BUCKET: stub
+  #   volumes:
+  #     - storage:/var/lib/storage
+  #   networks:
+  #     - midday-network
+
+  # # Supabase Meta
+  # meta:
+  #   image: supabase/postgres-meta:v0.95.0
+  #   restart: unless-stopped
+  #   environment:
+  #     PG_META_PORT: 8080
+  #     PG_META_DB_HOST: db
+  #     PG_META_DB_PORT: 5432
+  #     PG_META_DB_NAME: postgres
+  #     PG_META_DB_USER: supabase_admin
+  #     PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+  #   networks:
+  #     - midday-network
+
+  # API Service
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: apps/api/Dockerfile
+  #     args:
+  #       BUILDKIT_INLINE_CACHE: 1
+  #   healthcheck:
+  #     test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #     start_period: 30s
+  #   environment:
+  #     NODE_ENV: production
+  #     DATABASE_PRIMARY_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
+  #     DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
+  #     REDIS_URL: redis://redis:6379
+  #     REDIS_QUEUE_URL: redis://redis:6379
+  #     SUPABASE_URL: http://kong:8000
+  #     SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
+  #     SUPABASE_JWT_SECRET: ${JWT_SECRET}
+  #     RESEND_API_KEY: test
+  #     # Add other necessary environment variables here
+  #   ports:
+  #     - "3000:3000"
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     kong:
+  #       condition: service_started
+  #   networks:
+  #     - midday-network
+
+  # Dashboard Service
+  # dashboard:
+  #   build:
+  #     context: .
+  #     dockerfile: apps/dashboard/Dockerfile
+  #     args:
+  #       BUILDKIT_INLINE_CACHE: 1
+  #   environment:
+  #     NODE_ENV: production
+  #     # Supabase
+  #     NEXT_PUBLIC_SUPABASE_URL: http://kong:8000
+  #     NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+  #     NEXT_PUBLIC_SUPABASE_ID: ${SUPABASE_ID}
+  #     NEXT_PUBLIC_URL: ${NEXT_PUBLIC_URL:-http://localhost:3001}
+  #     NEXT_PUBLIC_API_URL: http://api:3000
+  #     SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
+  #     # Resend
+  #     RESEND_API_KEY: ${RESEND_API_KEY}
+  #     RESEND_AUDIENCE_ID: ${RESEND_AUDIENCE_ID}
+  #     # GoCardless
+  #     GOCARDLESS_SECRET_ID: ${GOCARDLESS_SECRET_ID}
+  #     GOCARDLESS_SECRET_KEY: ${GOCARDLESS_SECRET_KEY}
+  #     # Upstash
+  #     UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL}
+  #     UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN}
+  #     # Trigger
+  #     TRIGGER_SECRET_KEY: ${TRIGGER_SECRET_KEY}
+  #     TRIGGER_PROJECT_ID: ${TRIGGER_PROJECT_ID}
+  #     # Teller
+  #     TELLER_CERTIFICATE: ${TELLER_CERTIFICATE}
+  #     TELLER_CERTIFICATE_PRIVATE_KEY: ${TELLER_CERTIFICATE_PRIVATE_KEY}
+  #     NEXT_PUBLIC_TELLER_APPLICATION_ID: ${NEXT_PUBLIC_TELLER_APPLICATION_ID}
+  #     NEXT_PUBLIC_TELLER_ENVIRONMENT: ${NEXT_PUBLIC_TELLER_ENVIRONMENT}
+  #     TELLER_SIGNING_SECRET: ${TELLER_SIGNING_SECRET}
+  #     # Plaid
+  #     PLAID_CLIENT_ID: ${PLAID_CLIENT_ID}
+  #     PLAID_SECRET: ${PLAID_SECRET}
+  #     NEXT_PUBLIC_PLAID_ENVIRONMENT: ${NEXT_PUBLIC_PLAID_ENVIRONMENT}
+  #     # Github
+  #     GITHUB_TOKEN: ${GITHUB_TOKEN}
+  #     # Plain
+  #     PLAIN_API_KEY: ${PLAIN_API_KEY}
+  #     # OpenAI
+  #     OPENAI_API_KEY: ${OPENAI_API_KEY}
+  #     # OpenPanel
+  #     NEXT_PUBLIC_OPENPANEL_CLIENT_ID: ${NEXT_PUBLIC_OPENPANEL_CLIENT_ID}
+  #     OPENPANEL_SECRET_KEY: ${OPENPANEL_SECRET_KEY}
+  #     # Webhook
+  #     WEBHOOK_SECRET_KEY: ${WEBHOOK_SECRET_KEY}
+  #     # Engine
+  #     ENGINE_API_KEY: ${ENGINE_API_KEY}
+  #     ENGINE_API_URL: ${ENGINE_API_URL}
+  #     # Azure
+  #     AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT: ${AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT}
+  #     AZURE_DOCUMENT_INTELLIGENCE_KEY: ${AZURE_DOCUMENT_INTELLIGENCE_KEY}
+  #     # Google Maps
+  #     NEXT_PUBLIC_GOOGLE_API_KEY: ${NEXT_PUBLIC_GOOGLE_API_KEY}
+  #     # VatCheckAPI
+  #     VATCHECKAPI_API_KEY: ${VATCHECKAPI_API_KEY}
+  #     # Invoice
+  #     INVOICE_JWT_SECRET: ${INVOICE_JWT_SECRET}
+  #     # Midday Cache
+  #     MIDDAY_CACHE_API_SECRET: ${MIDDAY_CACHE_API_SECRET}
+  #     # Polar
+  #     POLAR_ACCESS_TOKEN: ${POLAR_ACCESS_TOKEN}
+  #     POLAR_ENVIRONMENT: ${POLAR_ENVIRONMENT:-sandbox}
+  #     POLAR_WEBHOOK_SECRET: ${POLAR_WEBHOOK_SECRET}
+  #     # Sentry
+  #     NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN}
+  #     SENTRY_ORG: ${SENTRY_ORG}
+  #     SENTRY_PROJECT: ${SENTRY_PROJECT}
+  #     SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN}
+  #     # File Key Secret
+  #     FILE_KEY_SECRET: ${FILE_KEY_SECRET}
+  #     # Gmail
+  #     GMAIL_CLIENT_ID: ${GMAIL_CLIENT_ID}
+  #     GMAIL_CLIENT_SECRET: ${GMAIL_CLIENT_SECRET}
+  #     GMAIL_REDIRECT_URI: ${GMAIL_REDIRECT_URI}
+  #     # Outlook
+  #     OUTLOOK_CLIENT_ID: ${OUTLOOK_CLIENT_ID}
+  #     OUTLOOK_CLIENT_SECRET: ${OUTLOOK_CLIENT_SECRET}
+  #     OUTLOOK_REDIRECT_URI: ${OUTLOOK_REDIRECT_URI}
+  #   ports:
+  #     - "3001:3000"
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     kong:
+  #       condition: service_started
+  #     # api:
+  #     #   condition: service_healthy
+  #   networks:
+  #     - midday-network
+
+networks:
+  midday-network:
+    driver: bridge
+
+volumes:
+  db_data:
+  redis_data:
+  storage:

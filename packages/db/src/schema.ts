@@ -1154,7 +1154,7 @@ export const userInvites = pgTable(
     teamId: uuid("team_id"),
     email: text(),
     role: teamRolesEnum(),
-    code: text().default("nanoid(24)"),
+    code: text().default(sql`nanoid(24)`),
     invitedBy: uuid("invited_by"),
   },
   (table) => [
@@ -1352,7 +1352,7 @@ export const teams = pgTable(
       .notNull(),
     name: text(),
     logoUrl: text("logo_url"),
-    inboxId: text("inbox_id").default("generate_inbox(10)"),
+    inboxId: text("inbox_id").default(sql`generate_inbox(10)`),
     email: text(),
     inboxEmail: text("inbox_email"),
     inboxForwarding: boolean("inbox_forwarding").default(true),
@@ -2464,7 +2464,6 @@ export const usersInAuth = pgTable(
     isAnonymous: boolean("is_anonymous").notNull().default(false),
   },
   (table) => [
-    primaryKey({ columns: [table.id], name: "users_pkey" }),
     unique("users_phone_key").on(table.phone),
     unique("confirmation_token_idx").on(table.confirmationToken),
     unique("email_change_token_current_idx").on(table.emailChangeTokenCurrent),

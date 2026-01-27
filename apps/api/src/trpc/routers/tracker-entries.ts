@@ -31,10 +31,9 @@ export const trackerEntriesRouter = createTRPCRouter({
 
   byRange: protectedProcedure
     .input(getTrackerRecordsByRangeSchema)
-    .query(async ({ input, ctx: { db, session, teamId } }) => {
+    .query(async ({ input, ctx: { db, teamId } }) => {
       return getTrackerRecordsByRange(db, {
         teamId: teamId!,
-        userId: session.user.id,
         ...input,
       });
     }),

@@ -7,4 +7,5 @@ export default {
   dbCredentials: {
     url: process.env.DATABASE_SESSION_POOLER!,
   },
+  casing: "snake_case",
 } satisfies Config;
